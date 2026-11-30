@@ -12,16 +12,16 @@ x = casos.Indeterminates('x',2,1);
 
 xmax = [10;10];
 xmin = -xmax;
-box = -(1*x-xmin).*(xmax-1*x); % g1 <= 0;
+% box = -(1*x-xmin).*(xmax-1*x); % g1 <= 0;
 
-n = 6;
-g0 = (x(1)^2/xmax(1)^2)^(n/2) + (x(2)^2/xmax(2)^2)^(n/2)  - 1;
+n = 2;
+ box = (x(1)^2/xmax(1)^2)^(n/2) + (x(2)^2/xmax(2)^2)^(n/2)  - 1;
 
 
-Q = eye(2)*2;
+Q = eye(2)*4;
 
 obs = [];
-nObs = 20;
+nObs = 5;
 for k = 1:nObs
     a = -8;
     b = 8;
@@ -41,30 +41,32 @@ for K = 1:length(maxh)
     h = casos.PS.sym('h',monomials(x,0:maxh(K)));
 
 
-    a = -10;
-    b = 10;
-    nSamples = 1000;
-    samples = (b-a).*rand(2,nSamples) + a;
-
-    cost = 0;
-    for k = 1:nSamples
-        cost = cost + subs(h,x,samples(:,1));
-    end
-    cost = cost*1/nSamples;
-
+    % a = -10;
+    % b = 10;
+    % nSamples = 1000;
+    % samples = (b-a).*rand(2,nSamples) + a;
+    % 
+    % cost = 0;
+    % for k = 1:nSamples
+    %     cost = cost + subs(h,x,samples(:,1));
+    % end
+    % cost = dot(box-h,box-h);
+    % cost = int((box-h)^2,x,[-10 10]);
+    cost = pnorm2(box-h);
+     cost = dot(box-h,box-h);
     g = [box;obs(1:kk)];
 
     % g = box;
 
     % SOS multiplier
     if ~isempty(g) 
-        s = casos.PS.sym('s',monomials(x,0:1),[length(g) 1],'gram');
+        s = casos.PS.sym('s',monomials(x,0:2),[length(g) 1]);
     else
         s = [];
     end
 
     % multiplier for monotonicty growth
-    s0 = casos.PS.sym('s0',monomials(x,0:2),'gram');
+    s0 = casos.PS.sym('s0',monomials(x,0:1),'gram');
 
 
 
@@ -74,10 +76,9 @@ h_sym = casos.PS.sym('h_sym',sparsity(h));
 
 
 % initial guess for Coordinate-descent
-h_star = x'*eye(2)*10*x-1;
-
-% figure()
-% pcontour(h_star,0,[-1 1 -1 1 ])
+h_star0 = x'*eye(2)*10000*x-1;
+% pcontour(h_star0,0,[-1 1 -1 1],'b--')
+h_star = h_star0;
 
 %% Compute inner-estimate
 
@@ -109,8 +110,7 @@ end
 
 % define SOS feasibility
 sos2 = struct('x',[h;s0], ...
-              'g',[s_sym*h - g;
-                  s0*h_sym - h ], ...
+              'g',[s_sym*h - g;],... %                   s0*h_sym - h ], ...
               'p',[s_sym;h_sym]);
 
 opts = [];
@@ -194,9 +194,11 @@ disp(['Total time: ' num2str(tIter+tbuild) ' s' ])
 % end
 % 
 figure(kk*K)
+pcontour(h_star0,0,[-1 1 -1 1]*1.1*max(xmax),'b--')
+hold on
 pcontour(h_star,0,[-1 1 -1 1 ]*1.1*max(xmax))
 hold on
-plotBoxCon([1 2],xmax,xmin)
+% plotBoxCon([1 2],xmax,xmin)
 
 for k_plot = 1:kk
     pcontour(obs(k_plot),0,[-1 1 -1 1 ]*1.1*max(xmax),'k');

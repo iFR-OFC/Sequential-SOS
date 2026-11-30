@@ -2,6 +2,7 @@ function [solStruct] = benchmark_fun_sq_inner_approx_constraint_set(probStruct,c
 
 % de-pack for better readability
 x       = probStruct.x;
+b       = probStruct.b;
 g       = probStruct.g;
 s       = probStruct.s;
 h       = probStruct.h;
@@ -35,14 +36,15 @@ opts.hessian_approx               = hess_est_method;
 
 
 % cost
-sos = struct('x',[h; s],... % decision variables
+sos = struct('x',[h; s;b],... % decision variables
     'f',cost, ...            % cost
     'p',[]);                 % parameter
 
 % SOS constraints
 sos.('g') = [
+             b - 1e-6;
              s;
-             s*h - g
+             s*(h-b) - g
             ];
 
 % states + constraint cones

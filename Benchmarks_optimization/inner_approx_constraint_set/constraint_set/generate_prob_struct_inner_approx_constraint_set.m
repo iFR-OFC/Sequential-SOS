@@ -18,8 +18,17 @@ x = casos.Indeterminates('x',nx,1);
 
 xmax = 10*ones(nx,1);
 xmin = -xmax;
-box = -(1*x-xmin).*(xmax-1*x); 
+% box = -(1*x-xmin).*(xmax-1*x); 
 
+% state constraint
+n = 2;
+
+box = 0;
+for k = 1:nx
+box = box + (x(k)^2/xmax(k)^2)^(n/2);
+end
+
+box = box - 1;
 
 Q = eye(nx)*2;
 
@@ -34,15 +43,15 @@ end
 
 % safe set function
 h = casos.PS.sym('h',monomials(x,degh));
+b = casos.PS.sym('b');
 
 
-
-cost = dot(box-h,box-h);
-
+cost = dot(box-(h-b),box-(h-b));
+cost = pnorm2(box-(h-b));
 g = [box;obs];
 
 % SOS multiplier
-s = casos.PS.sym('s',monomials(x,0:1),[length(g) 1]);
+s = casos.PS.sym('s',monomials(x,0:2),[length(g) 1]);
 
 
 % fill structure
@@ -50,6 +59,7 @@ probStruct.x    = x;        % indeterminates
 probStruct.g    = g;        % constraint set
 probStruct.h    = h;        % inner approximation function
 probStruct.s    = s;        % multiplier
+probStruct.b    = b;        % scalar bound
 probStruct.cost = cost;     % cost
 probStruct.xmax = xmax;
 probStruct.xmin = xmin;

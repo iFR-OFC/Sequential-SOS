@@ -9,7 +9,7 @@ maxConVio                 = nan(nelem,1);
 alpha                     = nan(nelem,1);
 counter_correction_calls  = nan(nelem,1);
 counter_linesearch_calls  = nan(nelem,1);
-counter_restoration_calls = nan(nelem,1);
+% counter_restoration_calls = nan(nelem,1);
 
 main_sdp_time        = nan(nelem,1);
 hess_approx_time     = nan(nelem,1);
@@ -25,7 +25,6 @@ for k = 1:nelem
     maxConVio(k)                    = S.stats.single_iterations{k}.max_con_vio;
     alpha(k)                        = S.stats.single_iterations{k}.step_length;
     scaled_d_ldx(k)                 = S.stats.single_iterations{k}.scaled_d_ldx;
-    counter_restoration_calls(k)    = S.stats.single_iterations{k}.counter_restoration_calls;
     counter_correction_calls(k)     = S.stats.single_iterations{k}.counter_correction_calls;
     counter_linesearch_calls(k)     = S.stats.single_iterations{k}.counter_linesearch_calls;
 
@@ -53,7 +52,7 @@ evalSequentialStruct.time_per_iteration        = S.stats.time_per_iteration;
 evalSequentialStruct.total_solve_time          = S.stats.total_solve_time;
 evalSequentialStruct.solver_build_time         = S.stats.solver_build_time;
 evalSequentialStruct.init_time                 = S.stats.init_time;
-evalSequentialStruct.counter_restoration_calls = counter_restoration_calls;
+evalSequentialStruct.counter_restoration_calls = S.stats.counter_restoration_calls;
 evalSequentialStruct.counter_correction_calls  = counter_correction_calls;
 evalSequentialStruct.counter_linesearch_calls  = counter_linesearch_calls;
 evalSequentialStruct.iterations                = S.stats.iterations;

@@ -9,7 +9,7 @@
 %   h,s
 %
 %   s.j.    s_i        is SOS
-%           s_i*h - g_i is SOS
+%           s_i*(h-beta) - g_i is SOS
 %
 %   h    - Inner approximation function
 %   s_i  - SOS multipliers (one per constraint)
@@ -18,7 +18,8 @@
 %
 %  Overview
 %
-%  Benchmark 1: Planar Safe Set (2 states, varying obstacles and degrees)
+%  This benchmark varies the number of constraints, polynomials degrees
+%  only to generate different runs.
 %
 %
 %  License: GNU GENERAL PUBLIC LICENSE Version 3
@@ -48,7 +49,7 @@ casadiVersion = casadi.CasadiMeta.version;
 % add the problem specific folders and the shared helper functions
 runnerDir = pwd;
 addPaths  = { ...
-    fullfile(runnerDir,'planar_safe_set'), ...
+    fullfile(runnerDir,'constraint_set/'), ...
     fullfile(runnerDir,'../..','helperFunctions')};
 
 for ii = 1:numel(addPaths)
@@ -124,22 +125,22 @@ probNames                       = {};
 
 total_benchmark_time_start = tic;
 
-%% Planar Safe Set
+%% Constraint set estimation
 
-% define the problem instances based on different number of states,
-% number of obstacles, and polynomial degree ranges of h
-nx_list   = {2, 2, 2, 4};
-nObs_list = {5, 10, 20 20};
-degh_list = {0:2, 0:4, 0:4, 0:4};
+nx   = {2, 2, 2, 2,  4, 4,4, 4,  6,6,6,6,  2, 2, 2, 2};
+nObs = {5, 10, 20 20, 5, 10, 20 20,   5, 10, 20 20,  5, 10, 20 20};
+degh = {1:2, 1:2, 1:2, 1:2,  1:2, 1:2, 1:2, 1:2,1:2, 1:2, 1:2, 1:2,  1:4, 1:4, 1:4, 1:4};
 
 
-for kk = 1:numel(nx_list)
+for kk = 1:numel(nx)
 
     % generate problem structure (constraint set, polynomial dec. variables)
-    probStruct_PlanarSafeSet = generate_prob_struct_inner_approx_constraint_set(nx_list{kk},nObs_list{kk},degh_list{kk});
+    probStruct_PlanarSafeSet = generate_prob_struct_inner_approx_constraint_set(nx{kk}, ...
+                                                                                nObs{kk}, ...
+                                                                                degh{kk});
 
     fprintf('------------------------------------------------------------------------------------------ \n')
-    fprintf('Inner Approximation of Constraint Set Benchmark for %s Instance %d of %d. \n', probStruct_PlanarSafeSet.Name, kk, numel(nx_list))
+    fprintf('Inner Approximation of Constraint Set Benchmark for %s Instance %d of %d. \n', probStruct_PlanarSafeSet.Name, kk, numel(nx))
     fprintf('------------------------------------------------------------------------------------------\n')
 
     % generate an initial guess
@@ -199,7 +200,7 @@ for kk = 1:numel(nx_list)
                                               x0);
 
     cdSolverStructs{end+1} = solStruct_CD_PlanarSafeSet;
-    probNames{end+1}       = sprintf('%s (instance %d of %d with %s)', probStruct_PlanarSafeSet.Name, kk, numel(nx_list), commonOpts.solver);
+    probNames{end+1}       = sprintf('%s (instance %d of %d with %s)', probStruct_PlanarSafeSet.Name, kk, numel(nx), commonOpts.solver);
 
     % just some gap in display output
     fprintf('\n')
@@ -224,7 +225,7 @@ for kk = 1:numel(nx_list)
                             solStruct_CD_PlanarSafeSet)
     end
 
-end % end of for-loop for Planar Safe Set benchmark
+end % end of for-loop for constraint set approximation benchmark
 
 % display the results table accumulated over all runs so far
 disp(cell2table(tableRows,'VariableNames',tableVariableNames))

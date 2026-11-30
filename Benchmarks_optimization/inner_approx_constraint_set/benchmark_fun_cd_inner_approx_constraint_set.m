@@ -2,6 +2,7 @@ function solStruct = benchmark_fun_cd_inner_approx_constraint_set(probStruct,com
 
 % de-pack for better readability
 x       = probStruct.x;
+b       = probStruct.b;
 g       = probStruct.g;
 s       = probStruct.s;
 h       = probStruct.h;
@@ -13,12 +14,12 @@ startBuildTime = tic;
 
 % solver 1: s-step
 sos1 = struct('x',s,...            % decision variables
-             'p',h);               % parameter
+             'p',[h;b]);               % parameter
 
 % constraint
 sos1.('g') = [
               s;
-              s*h - g
+              s*(h-b) - g
              ];
 
 % states + constraint are SOS cones
@@ -46,18 +47,19 @@ end
 S1 = casos.sossol('S1',commonOpts.solver,sos1,opts);
 
 % solver 2: h-step
-sos2 = struct('x',h,...             % decision variables
+sos2 = struct('x',[h;b],...             % decision variables
     'f',cost,...                   % cost
     'p',s);                        % parameter
 
 % constraints
 sos2.('g') = [
-              s*h - g
+              b - 1e-6;
+              s*(h-b) - g
              ];
 
 % states + constraint cones
 opts      = struct;
-opts.Kx   = struct('lin', 1);
+opts.Kx   = struct('lin', 2);
 opts.Kc   = struct('sos', length(sos2.g));
 opts.newton_solver = [];
 opts.error_on_fail = 0; % we do our own check in the main loop
@@ -84,12 +86,13 @@ S2 = casos.sossol('S2',commonOpts.solver,sos2,opts);
 
 % common constraints for Lagrangian
 g_common  = [
+             b - 1e-6;
              s;
-             s*h - g
+             s*(h-b) - g
             ];
 
 % same order as initial guess for decision variables
-sos_x     = [h;s];
+sos_x     = [h;s;b];
 
 % get lagrange multiplier (sparsity)
 lam_gs    = casos.PS.sym('lam_gs', sparsity(g_common));
@@ -116,7 +119,7 @@ startSolve_mainLoop = tic;
 
 start_init_time = tic;
 % initial guess
-hval = x0(1);
+sol2x = [x0(1);x0(end)];
 
 fprintf('------------------------------------------------------------------------------------------\n')
 fprintf('Custom Coordinate Descent for Inner Approximation of Constraint Set\n')
@@ -206,7 +209,7 @@ for iter = 2:maxIter+1
     %% s-step
     s1start = tic;
 
-    sol1 = S1('p',hval);
+    sol1 = S1('p',sol2x);
 
     s1_ok = strcmp(S1.stats.UNIFIED_RETURN_STATUS, 'SOLVER_RET_SUCCESS');
     if s1_ok
@@ -216,8 +219,9 @@ for iter = 2:maxIter+1
         % if we just made a few iterations and become infeasible we
         % assume the initial guess is bad
         if iter <= 2
-
-            sval = x0(2);
+            
+            % last is beta
+            sval = x0(2:end-1);
 
             initial_guess_trials = 1;
 
@@ -243,7 +247,7 @@ for iter = 2:maxIter+1
 
     if strcmp(S2.stats.UNIFIED_RETURN_STATUS, 'SOLVER_RET_SUCCESS')
         % extract solution
-        hval = sol2.x(1);
+        sol2x = sol2.x;
     else
         if iter <= 2
             fprintf('Infeasible in solver 2 in iteration %d. We try another initial guess! \n',iter-1)
@@ -262,14 +266,14 @@ for iter = 2:maxIter+1
     % extract lagrange multiplier from each subproblem
     if s1_ok
         % in same order as constraints
-        lam_gs_it = [sol1.lam_g(1:length(s));sol2.lam_g];
+        lam_gs_it = [sol2.lam_g(1);sol1.lam_g(1:length(s));sol2.lam_g(2:end)];
     else
         % in case S1 was infeasible, set multiplier to zero
-        lam_gs_it = [zeros(length(s),1);sol2.lam_g];
+        lam_gs_it = [sol2.lam_g(1);zeros(length(s),1);sol2.lam_g(2:end)];
     end
 
     % get complete solution vector, i.e, same order
-    sol_x_it  = [sol2.x;sol1.x];
+    sol_x_it  = [sol2.x(1);sol1.x;sol2.x(2)];
 
     % for scaled termination
     delta_x     = sol_x_it - x_prev;
