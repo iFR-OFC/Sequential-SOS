@@ -1,4 +1,4 @@
-function [solStruct] = solve_ROA_seq_bench_fun(probStruct,commonOpts,x0,hess_est_method)
+function [solStruct] = sensitivity_analysis_initial_guess_fun_sq_roa(probStruct,commonOpts,x0,hess_est_method)
 
 % de-pack for better readability
 x       = probStruct.x;

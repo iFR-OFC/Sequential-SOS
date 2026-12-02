@@ -83,7 +83,7 @@ S1 = casos.sossol('S',commonOpts.solver,sos,opts);
 
 % minimize distance between V(t = 0, x) and the constraint set
 cost = dot( g-(subs(V,t,0)-b), g-(subs(V,t,0)-b) );
-
+cost = pnorm2( g-(subs(V,t,0)-b));
 sos = struct('x',[V;b],...            % decision variables
     'f',cost,...                     % cost
     'p',[kappa; s1; s2; s3; s4; s5; s6; s7; s8; s9]);  % solution from solver 1

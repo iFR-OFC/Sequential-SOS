@@ -1,4 +1,4 @@
-function solStruct = solve_ROA_CD_bench_fun(probStruct,commonOpts,x0)
+function solStruct = sensitivity_analysis_initial_guess_fun_cd_roa(probStruct,commonOpts,x0)
 
 % de-pack for better readability
 x       = probStruct.x;

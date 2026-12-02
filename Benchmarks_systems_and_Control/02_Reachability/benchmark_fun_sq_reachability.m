@@ -56,6 +56,8 @@ opts.hessian_approx               = hess_est_method;
 % cost
 cost = dot( g-(subs(V,t,0)-b), g-(subs(V,t,0)-b) ) ;
 
+cost = pnorm2( g-(subs(V,t,0)-b));
+
 sos = struct('x',[V; kappa; s1; s2; s3; s4; s5; s6; s7; s8; s9; b],... % decision variables
     'f',cost, ...                                              % cost
     'p',[]);                                                   % parameter

@@ -1,4 +1,4 @@
-function x0 = generate_initGuess_Aircraft(probStruct)
+function x0 = generate_init_guess_sensitivity_analysis_aircraft_roa(probStruct)
 
 f = probStruct.f;
 x = probStruct.x;
