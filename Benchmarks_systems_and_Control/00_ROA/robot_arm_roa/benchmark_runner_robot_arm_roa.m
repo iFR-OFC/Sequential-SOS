@@ -61,6 +61,7 @@ commonOpts.maxSolveTime  = 50000; % here very large, because problem are large
 commonOpts.almost_opt_count = 10;
 commonOpts.solver        = 'mosek';
 commonOpts.miniter       = 5; % minimum iterations before an aborted CD run still counts as successful
+commonOpts.penlab.representation = 'implicit';
 
 % MOSEK settings
 
@@ -88,33 +89,20 @@ deg    = 2;
 Nmin   = 2;
 Nmax   = 8;  % n = 2*N
 
-% variable names of the results table (one row per run)
-tableVariableNames = {'Prob. No.','Problem Name','no. con. (SDP)','no. dec. (SDP)','Size Gram matrices', ...
-    'Build Time (CD)','Build Time (SQ)','Solve Time (CD)','Solve Time (SQ)', ...
-    'Iterations (CD)','Iterations (SQ)','time/iter. (CD)','time/iter. (SQ)','Final Cost (CD)','Final Cost (SQ)', ...
-    'Solved (CD)','Solved (SQ)'};
-
-% extend the results table by the sequential run with the second Hessian
-% estimation method (cf. enable_second_sequential)
-if enable_second_sequential
-    tableVariableNames = [tableVariableNames, ...
-        ['Build Time (SQ ' hess_est_method_2 ')'], ...
-        ['Solve Time (SQ ' hess_est_method_2 ')'], ...
-        ['Iterations (SQ ' hess_est_method_2 ')'], ...
-        ['time/iter. (SQ ' hess_est_method_2 ')'], ...
-        ['Final Cost (SQ ' hess_est_method_2 ')'], ...
-        ['Solved (SQ ' hess_est_method_2 ')']];
-end
+% variable names of the results table and size table
+[tableVariableNames, sizeTableVariableNames] = getBenchmarkTableNames(enable_second_sequential, hess_est_method_2);
 
 % initialize the cell array that accumulates one row per run of the
 % results table (one column per table variable)
 tableRows = cell(0, numel(tableVariableNames));
+sizeTableRows = cell(0, numel(sizeTableVariableNames));
 
 % initialize the cell arrays of stored runs (one entry per run)
 seqSolverStructs_regularization = {};
 seqSolverStructs_hessApprox2 = {};
 seqSolverStructs_badInit = {};
 cdSolverStructs  = {};
+penSolverStructs = {};
 probNames         = {}; % problem name per run (for the evaluation output)
 
 % preallocate (only used if the corresponding run is disabled)
@@ -203,16 +191,20 @@ for kk = 1:(Nmax-Nmin+1)
 
 
     cdSolverStructs{end+1} = solStruct_CD_Nlink;
+
+    solStruct_PEN_Nlink = benchmark_fun_pen_robot_arm_roa(probStruct_Nlink,commonOpts,x0);
+
+    penSolverStructs{end+1} = solStruct_PEN_Nlink;
     probNames{end+1}       = sprintf('%s (instance %d of %d)', probStruct_Nlink.Name, kk, Nmax-Nmin+1);
 
 
     % append the current run to the accumulating results table
     if enable_second_sequential
-        tableRows = appendResultRow(tableRows,probStruct_Nlink,solStruct_CD_Nlink, ...
-            solStruct_seq_Nlink_regularization,solStruct_seq_Nlink_hessApprox2,true);
+        [tableRows, sizeTableRows] = appendResultRow(tableRows,sizeTableRows,probStruct_Nlink,solStruct_CD_Nlink, ...
+            solStruct_seq_Nlink_regularization,solStruct_seq_Nlink_hessApprox2,solStruct_PEN_Nlink,true);
     else
-        tableRows = appendResultRow(tableRows,probStruct_Nlink,solStruct_CD_Nlink, ...
-            solStruct_seq_Nlink_regularization,[],true);
+        [tableRows, sizeTableRows] = appendResultRow(tableRows,sizeTableRows,probStruct_Nlink,solStruct_CD_Nlink, ...
+            solStruct_seq_Nlink_regularization,[],solStruct_PEN_Nlink,true);
     end
 
     if enable_plot_convergence
@@ -253,22 +245,27 @@ if enable_second_sequential
     seqMethodNames{end+1}   = hess_est_method_2;
 end
 
-% solver names: one sequential solver per Hessian estimation method plus coordinate descent
+% solver names: one sequential solver per Hessian estimation method plus penlab and coordinate descent
 % (explicit loop: arrayfun/concat can produce nested cells, which fprintf rejects)
-solverNames = cell(1, numel(seqMethodNames) + 1);
+solverNames = cell(1, numel(seqMethodNames) + 2);
 for s = 1:numel(seqMethodNames)
     solverNames{s} = ['Sequential (' seqMethodNames{s} ')'];
 end
+solverNames{numel(seqMethodNames)+1} = ['PENLAB'];
 solverNames{end} = 'Coordinate-descent';
 
 % evaluate the stored test data: shifted geometric means and the
 % performance profile plots (legend labels passed as inputs)
-plotPerformanceProfiles(seqMethodStructs, cdSolverStructs, solverNames, commonOpts.maxSolveTime, probNames)
+plotPerformanceProfiles(seqMethodStructs, cdSolverStructs, solverNames, commonOpts.maxSolveTime, probNames, penSolverStructs)
 
 
 % display the results table accumulated over all runs
 resultsTable = cell2table(tableRows,'VariableNames',tableVariableNames);
 disp(resultsTable)
+
+% display the size table accumulated over all runs
+sizeTable = cell2table(sizeTableRows,'VariableNames',sizeTableVariableNames);
+disp(sizeTable)
 
 
 % remove the added folders from the path again now that the benchmarks

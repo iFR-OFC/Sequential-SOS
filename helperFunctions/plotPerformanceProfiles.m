@@ -1,4 +1,4 @@
-function plotPerformanceProfiles(seqMethodStructs, cdSolverStructs, solverNames, maxSolveTime, probNames)
+function plotPerformanceProfiles(seqMethodStructs, cdSolverStructs, solverNames, maxSolveTime, probNames, penSolverStructs)
 
 fprintf('-----------------------------------------------------------------------------------------------------\n')
 fprintf('-------------------------------------- Benchmark Evalaution -----------------------------------------\n')
@@ -15,6 +15,13 @@ end
 % whether coordinate-descent runs are part of the comparison
 hasCD = ~isempty(cdSolverStructs);
 
+% optional: PENLAB runs (empty if not used)
+if nargin < 6
+    penSolverStructs = [];
+end
+hasPEN = ~isempty(penSolverStructs);
+n_seq  = numel(seqMethodStructs);
+
 % optional: problem names for the evaluation output (one per run);
 % if not provided, the runs are labeled by their index
 if nargin < 5
@@ -30,9 +37,14 @@ t_ps = zeros(n_p, n_s);
 for p = 1:n_p
 
     % sequential runs of problem p, one per Hessian estimation method
-    for s = 1:numel(seqMethodStructs)
+    for s = 1:n_seq
         solStruct_seq = seqMethodStructs{s}{p};
         t_ps(p, s) = solStruct_seq.stats.total_solve_time;
+    end
+
+    % PENLAB run of problem p
+    if hasPEN
+        t_ps(p, n_seq+1) = penSolverStructs{p}.stats.penlab_stats_time_total;
     end
 
     % coordinate-descent run of problem p
@@ -48,9 +60,13 @@ end
 solved_ps = false(n_p, n_s);
 for p = 1:n_p
     % sequential runs of problem p, one per Hessian estimation method
-    for s = 1:numel(seqMethodStructs)
+    for s = 1:n_seq
         solStruct_seq = seqMethodStructs{s}{p};
         solved_ps(p, s) = strcmp(solStruct_seq.stats.UNIFIED_RETURN_STATUS, 'SOLVER_RET_SUCCESS');
+    end
+    % PENLAB run of problem p
+    if hasPEN
+        solved_ps(p, n_seq+1) = strcmp(penSolverStructs{p}.stats.UNIFIED_RETURN_STATUS, 'SOLVER_RET_SUCCESS');
     end
     % coordinate-descent run of problem p
     if hasCD
@@ -82,11 +98,16 @@ for p = 1:n_p
     f_star = nan(n_s, 1);
 
     % sequential runs of problem p, one per Hessian estimation method
-    for s = 1:numel(seqMethodStructs)
+    for s = 1:n_seq
         if solved_ps(p, s)
             solStruct_seq = seqMethodStructs{s}{p};
             f_star(s) = solStruct_seq.stats.single_iterations{end}.cost;
         end
+    end
+
+    % PENLAB run of problem p
+    if hasPEN && solved_ps(p, n_seq+1)
+        f_star(n_seq+1) = full(penSolverStructs{p}.sol.f);
     end
 
     % coordinate-descent run of problem p

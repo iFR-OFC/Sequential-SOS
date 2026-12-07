@@ -91,7 +91,7 @@ commonOpts.maxSolveTime     = 3600;
 commonOpts.almost_opt_count = 10;
 commonOpts.solver           = 'mosek'; % 'clarabel', 'scs'
 commonOpts.miniter          = 5; 
-
+commonOpts.penlab.representation = 'implicit';
 % SDP solver settings
 if strcmpi(commonOpts.solver,'mosek')
 
@@ -111,39 +111,22 @@ elseif strcmpi(commonOpts.solver,'scs')
 end
 
 
-
 commonOpts.grambasis_reduction= 'none';%'newton-polytope';"zero-diagonal";'none'; 
 
-% "none"             - no pruning
-%   "zero-diagonal"    - make use the zero diagonal algorithm for reduction 
-%   "newton-polytope"  - use 
 
-% variable names of the results table (one row per run)
-tableVariableNames = {'Prob. No.','Problem Name','no. con. (SDP)','no. dec. (SDP)','Size Gram matrices', ...
-                      'Build Time (CD)','Build Time (SQ)','Solve Time (CD)','Solve Time (SQ)', ...
-                      'Iterations (CD)','Iterations (SQ)','time/iter. (CD)','time/iter. (SQ)','Final Cost (CD)','Final Cost (SQ)', ...
-                      'Solved (CD)','Solved (SQ)'};
-
-% extend the results table by the sequential run with the second Hessian
-% (if selected)
-if enable_second_sequential
-    tableVariableNames = [tableVariableNames, ...
-        ['Build Time (SQ ' hess_est_method_2 ')'], ...
-        ['Solve Time (SQ ' hess_est_method_2 ')'], ...
-        ['Iterations (SQ ' hess_est_method_2 ')'], ...
-        ['time/iter. (SQ ' hess_est_method_2 ')'], ...
-        ['Final Cost (SQ ' hess_est_method_2 ')'], ...
-        ['Solved (SQ ' hess_est_method_2 ')']];
-end
+% variable names of the results table and size table
+[tableVariableNames, sizeTableVariableNames] = getBenchmarkTableNames(enable_second_sequential, hess_est_method_2);
 
 % initialize the cell array that accumulates one row per run of the
 % results table
 tableRows = cell(0, numel(tableVariableNames));
+sizeTableRows = cell(0, numel(sizeTableVariableNames));
 
 % initialize the cell arrays of stored runs (one entry per run)
 seqSolverStructs_regularization = {};
 seqSolverStructs_hessApprox2    = {};
 cdSolverStructs                 = {};
+penSolverStructs                = {};
 probNames                       = {};
 
 
@@ -222,6 +205,17 @@ for kk = 1:numel(degV)
                                               x0);
 
     cdSolverStructs{end+1} = solStruct_CD_VDP;
+
+
+
+    % solve VDP example using PENLAB
+    solStruct_PEN_VDP = benchmark_fun_pen_roa(probStruct_VDP, ...
+                                             commonOpts, ...
+                                               x0);
+
+    penSolverStructs{end+1} = solStruct_PEN_VDP;
+    
+
     probNames{end+1}       = sprintf('%s (instance %d of %d with %s)', probStruct_VDP.Name, kk, numel(degV), commonOpts.solver);
 
     % just some gap in display output
@@ -231,11 +225,13 @@ for kk = 1:numel(degV)
     fprintf('\n')
 
     % append the current run to the accumulating results table
-    tableRows = appendResultRow(tableRows, ...
+    [tableRows, sizeTableRows] = appendResultRow(tableRows, ...
+                                sizeTableRows, ...
                                 probStruct_VDP, ...
                                 solStruct_CD_VDP, ...
                                 solStruct_seq_VDP_regularization, ...
                                 solStruct_seq_VDP_hessApprox2, ...
+                                solStruct_PEN_VDP, ...
                                 true);
 
     % plot the scaled first order KKT condition over iterations
@@ -250,6 +246,7 @@ for kk = 1:numel(degV)
 end % end of for-loop for VDP benchmark
 
 % display the results table accumulated over all runs so far
+disp(cell2table(sizeTableRows,'VariableNames',sizeTableVariableNames))
 disp(cell2table(tableRows,'VariableNames',tableVariableNames))
 
 
@@ -326,6 +323,12 @@ for kk = 1:numel(degV)
                                               x0);
 
     cdSolverStructs{end+1} = solStruct_CD_MiMo;
+
+    solStruct_PEN_MiMo = benchmark_fun_pen_roa(probStruct_MiMo, ...
+                                             commonOpts, ...
+                                               x0);
+
+    penSolverStructs{end+1} = solStruct_PEN_MiMo;
     probNames{end+1}       = sprintf('%s (instance %d of %d with %s)', probStruct_MiMo.Name, kk, numel(degV), commonOpts.solver);
 
     % just some gap in display output
@@ -335,11 +338,13 @@ for kk = 1:numel(degV)
     fprintf('\n')
 
     % append the current run to the accumulating results table
-    tableRows = appendResultRow(tableRows, ...
+    [tableRows, sizeTableRows] = appendResultRow(tableRows, ...
+                                sizeTableRows, ...
                                 probStruct_MiMo, ...
                                 solStruct_CD_MiMo, ...
                                 solStruct_seq_MiMo_regularization, ...
                                 solStruct_seq_MiMo_hessApprox2, ...
+                                solStruct_PEN_MiMo, ...
                                 true);
 
     % plot the scaled first order KKT condition over iterations
@@ -354,6 +359,7 @@ for kk = 1:numel(degV)
 end % end of for-loop for Multi-Input-Multi-Output benchmark
 
 % display the results table accumulated over all runs so far
+disp(cell2table(sizeTableRows,'VariableNames',sizeTableVariableNames))
 disp(cell2table(tableRows,'VariableNames',tableVariableNames))
 
 
@@ -432,6 +438,12 @@ for kk = 1:numel(degV)
                                                      x0);
 
     cdSolverStructs{end+1} = solStruct_CD_VDP_coupled;
+
+    solStruct_PEN_VDP_coupled = benchmark_fun_pen_roa(probStruct_VDP_coupled, ...
+                                             commonOpts, ...
+                                               x0);
+
+    penSolverStructs{end+1} = solStruct_PEN_VDP_coupled;
     probNames{end+1}       = sprintf('%s (instance %d of %d with %s)', probStruct_VDP_coupled.Name, kk, numel(degV), commonOpts.solver);
 
     % just some gap in display output
@@ -441,11 +453,13 @@ for kk = 1:numel(degV)
     fprintf('\n')
 
     % append the current run to the accumulating results table
-    tableRows = appendResultRow(tableRows, ...
+    [tableRows, sizeTableRows] = appendResultRow(tableRows, ...
+                                sizeTableRows, ...
                                 probStruct_VDP_coupled, ...
                                 solStruct_CD_VDP_coupled, ...
                                 solStruct_seq_VDP_coupled_regularization, ...
                                 solStruct_seq_VDP_coupled_hessApprox2, ...
+                                solStruct_PEN_VDP_coupled, ...
                                 true);
 
     % plot the scaled first order KKT condition over iterations
@@ -460,6 +474,7 @@ for kk = 1:numel(degV)
 end % end of for-loop for VDP_coupled benchmark
 
 % display the results table accumulated over all runs so far
+disp(cell2table(sizeTableRows,'VariableNames',sizeTableVariableNames))
 disp(cell2table(tableRows,'VariableNames',tableVariableNames))
 
 
@@ -536,6 +551,12 @@ for kk = 1:numel(degV)
                                                         x0);
 
     cdSolverStructs{end+1} = solStruct_CD_DoublePendulum;
+
+    solStruct_PEN_DoublePendulum = benchmark_fun_pen_roa(probStruct_DoublePendulum, ...
+                                             commonOpts, ...
+                                               x0);
+
+    penSolverStructs{end+1} = solStruct_PEN_DoublePendulum;
     probNames{end+1}       = sprintf('%s (instance %d of %d with %s)', probStruct_DoublePendulum.Name, kk, numel(degV), commonOpts.solver);
 
     % just some gap in display output
@@ -545,11 +566,13 @@ for kk = 1:numel(degV)
     fprintf('\n')
 
     % append the current run to the accumulating results table
-    tableRows = appendResultRow(tableRows, ...
+    [tableRows, sizeTableRows] = appendResultRow(tableRows, ...
+                                sizeTableRows, ...
                                 probStruct_DoublePendulum, ...
                                 solStruct_CD_DoublePendulum, ...
                                 solStruct_seq_DoublePendulum_regularization, ...
                                 solStruct_seq_DoublePendulum_hessApprox2, ...
+                                solStruct_PEN_DoublePendulum, ...
                                 true);
 
     % plot the scaled first order KKT condition over iterations
@@ -564,6 +587,7 @@ for kk = 1:numel(degV)
 end % end of for-loop for Double Pendulum benchmark
 
 % display the results table accumulated over all runs so far
+disp(cell2table(sizeTableRows,'VariableNames',sizeTableVariableNames))
 disp(cell2table(tableRows,'VariableNames',tableVariableNames))
 
 
@@ -640,6 +664,12 @@ for kk = 1:numel(degV)
                                                   x0);
 
     cdSolverStructs{end+1} = solStruct_CD_Aircraft;
+
+    solStruct_PEN_Aircraft = benchmark_fun_pen_roa(probStruct_Aircraft, ...
+                                             commonOpts, ...
+                                               x0);
+
+    penSolverStructs{end+1} = solStruct_PEN_Aircraft;
     probNames{end+1}       = sprintf('%s (instance %d of %d with %s)', probStruct_Aircraft.Name, kk, numel(degV), commonOpts.solver);
 
     % just some gap in display output
@@ -649,11 +679,13 @@ for kk = 1:numel(degV)
     fprintf('\n')
 
     % append the current run to the accumulating results table
-    tableRows = appendResultRow(tableRows, ...
+    [tableRows, sizeTableRows] = appendResultRow(tableRows, ...
+                                sizeTableRows, ...
                                 probStruct_Aircraft, ...
                                 solStruct_CD_Aircraft, ...
                                 solStruct_seq_Aircraft_regularization, ...
                                 solStruct_seq_Aircraft_hessApprox2, ...
+                                solStruct_PEN_Aircraft, ...
                                 true);
 
     % plot the scaled first order KKT condition over iterations
@@ -668,6 +700,7 @@ for kk = 1:numel(degV)
 end % end of for-loop for Aircraft 4D benchmark
 
 % display the results table accumulated over all runs so far
+disp(cell2table(sizeTableRows,'VariableNames',sizeTableVariableNames))
 disp(cell2table(tableRows,'VariableNames',tableVariableNames))
 
 
@@ -745,6 +778,12 @@ for kk = 1:numel(degV)
                                                    x0);
 
     cdSolverStructs{end+1} = solStruct_CD_Satellite;
+
+    solStruct_PEN_Satellite = benchmark_fun_pen_roa(probStruct_Satellite, ...
+                                             commonOpts, ...
+                                               x0);
+
+    penSolverStructs{end+1} = solStruct_PEN_Satellite;
     probNames{end+1}       = sprintf('%s (instance %d of %d with %s)', probStruct_Satellite.Name, kk, numel(degV), commonOpts.solver);
 
     % just some gap in display output
@@ -754,11 +793,13 @@ for kk = 1:numel(degV)
     fprintf('\n')
 
     % append the current run to the accumulating results table
-    tableRows = appendResultRow(tableRows, ...
+    [tableRows, sizeTableRows] = appendResultRow(tableRows, ...
+                                sizeTableRows, ...
                                 probStruct_Satellite, ...
                                 solStruct_CD_Satellite, ...
                                 solStruct_seq_Satellite_regularization, ...
                                 solStruct_seq_Satellite_hessApprox2, ...
+                                solStruct_PEN_Satellite, ...
                                 true);
 
     % plot the scaled first order KKT condition over iterations
@@ -773,6 +814,7 @@ for kk = 1:numel(degV)
 end % end of for-loop for Satellite benchmark
 
 % display the results table accumulated over all runs so far
+disp(cell2table(sizeTableRows,'VariableNames',sizeTableVariableNames))
 disp(cell2table(tableRows,'VariableNames',tableVariableNames))
 
 
@@ -850,6 +892,12 @@ for kk = 1:numel(degV)
                                              x0);
 
     cdSolverStructs{end+1} = solStruct_CD_7D;
+
+    solStruct_PEN_7D = benchmark_fun_pen_roa(probStruct_F18, ...
+                                             commonOpts, ...
+                                               x0);
+
+    penSolverStructs{end+1} = solStruct_PEN_7D;
     probNames{end+1}       = sprintf('%s (instance %d of %d with %s)', probStruct_F18.Name, kk, numel(degV), commonOpts.solver);
 
     % just some gap in display output
@@ -859,11 +907,13 @@ for kk = 1:numel(degV)
     fprintf('\n')
 
     % append the current run to the accumulating results table
-    tableRows = appendResultRow(tableRows, ...
+    [tableRows, sizeTableRows] = appendResultRow(tableRows, ...
+                                sizeTableRows, ...
                                 probStruct_F18, ...
                                 solStruct_CD_7D, ...
                                 solStruct_seq_7D_regularization, ...
                                 solStruct_seq_7D_hessApprox2, ...
+                                solStruct_PEN_7D, ...
                                 true);
 
     % plot the scaled first order KKT condition over iterations
@@ -878,6 +928,7 @@ for kk = 1:numel(degV)
 end % end of for-loop for F/A-18 benchmark
 
 % display the results table accumulated over all runs so far
+disp(cell2table(sizeTableRows,'VariableNames',sizeTableVariableNames))
 disp(cell2table(tableRows,'VariableNames',tableVariableNames))
 
 %% 12-State Dynamical System
@@ -945,6 +996,12 @@ solStruct_CD_12D = benchmark_fun_cd_roa(probStruct_12State, ...
                                          x0);
 
 cdSolverStructs{end+1} = solStruct_CD_12D;
+
+solStruct_PEN_12D = benchmark_fun_pen_roa(probStruct_12State, ...
+                                         commonOpts, ...
+                                         x0);
+
+penSolverStructs{end+1} = solStruct_PEN_12D;
 probNames{end+1}       = sprintf('%s (instance %d of %d with %s)', probStruct_12State.Name, 1, 1, commonOpts.solver);
 
 % just some gap in display output
@@ -954,11 +1011,13 @@ fprintf('\n')
 fprintf('\n')
 
 % append the current run to the accumulating results table
-tableRows = appendResultRow(tableRows, ...
+[tableRows, sizeTableRows] = appendResultRow(tableRows, ...
+                            sizeTableRows, ...
                             probStruct_12State, ...
                             solStruct_CD_12D, ...
                             solStruct_seq_12D_regularization, ...
                             solStruct_seq_12D_hessApprox2, ...
+                            solStruct_PEN_12D, ...
                             true);
 
 % plot the scaled first order KKT condition over iterations
@@ -971,6 +1030,7 @@ if enable_plot_convergence
 end
 
 % display the results table accumulated over all runs so far
+disp(cell2table(sizeTableRows,'VariableNames',sizeTableVariableNames))
 disp(cell2table(tableRows,'VariableNames',tableVariableNames))
 
 
@@ -996,6 +1056,7 @@ save([name_of_benchmark '_' commonOpts.solver '.mat'],...         % name of .mat
      'matlabVersion',...                    % store the matlab version
      'probNames',...                        % names for each run
      'cdSolverStructs',...                  % struct containing stats and solution for CD
+     'penSolverStructs',...                 % struct containing stats and solution for PENLAB
      'seqSolverStructs_hessApprox2',...     % struct containing stats and solution for the sequential with alternative hessian estimation
      'seqSolverStructs_regularization',...  % struct containing stats and solution for the sequential with default hessian estimation
      'commonOpts',...                       % shared options
@@ -1004,7 +1065,9 @@ save([name_of_benchmark '_' commonOpts.solver '.mat'],...         % name of .mat
      'hess_est_method_1', ...               % default hessian estimation method (needed as string for plotting)
      'hess_est_method_2', ...               % second hessian estimation method
      'tableRows', ...                       % table with result
-     'tableVariableNames')                  % column names for table
+     'tableVariableNames', ...              % column names for table
+     'sizeTableRows', ...                   % table with size info
+     'sizeTableVariableNames')              % column names for size table
 
 fprintf('\n')
 
@@ -1021,11 +1084,12 @@ if enable_second_sequential
     seqMethodNames{end+1}   = hess_est_method_2;
 end
 
-% solver names: one sequential solver per Hessian estimation method plus coordinate descent
-solverNames = cell(1, numel(seqMethodNames) + 1);
+% solver names: one sequential solver per Hessian estimation method plus penlab and coordinate descent
+solverNames = cell(1, numel(seqMethodNames) + 2);
 for s = 1:numel(seqMethodNames)
     solverNames{s} = ['Sequential (' seqMethodNames{s} ', ' commonOpts.solver ')'];
 end
+solverNames{numel(seqMethodNames)+1} = ['PENLAB'];
 solverNames{end} = ['Coordinate-descent',' (' commonOpts.solver ')'];
 
 % evaluate the stored test data: shifted geometric means and the
@@ -1034,12 +1098,17 @@ plotPerformanceProfiles(seqMethodStructs, ...
                         cdSolverStructs, ...
                         solverNames, ...
                         commonOpts.maxSolveTime, ...
-                        probNames)
+                        probNames, ...
+                        penSolverStructs)
 
 
 % final results table accumulated over all runs and all problems
 resultsTable = cell2table(tableRows,'VariableNames',tableVariableNames);
 disp(resultsTable)
+
+% final size table accumulated over all runs and all problems
+sizeTable = cell2table(sizeTableRows,'VariableNames',sizeTableVariableNames);
+disp(sizeTable)
 
 
 % remove the added folders from the path again now that the benchmarks

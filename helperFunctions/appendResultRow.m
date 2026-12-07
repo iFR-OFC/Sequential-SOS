@@ -1,93 +1,97 @@
-% append one row to the results table for a single run:
+function [tableRows, sizeTableRows] = appendResultRow(tableRows, sizeTableRows, probStruct, solStruct_cd, solStruct_seq, solStruct_seq_hessApprox2, solStruct_pen, includeSolved)
 
-function tableRows = appendResultRow(tableRows,probStruct,solStruct_cd,solStruct_seq,solStruct_seq_hessApprox2,includeSolved)
-
-% optional: sequential run with the second Hessian estimation method
-if nargin < 5
+% check input
+if nargin < 6
     solStruct_seq_hessApprox2 = [];
 end
-
-% optional: append a solved flag (1/0) per runner
-if nargin < 6
+if nargin < 7
+    solStruct_pen = [];
+end
+if nargin < 8
     includeSolved = false;
 end
-
-% guard: if the fifth argument is a logical, it is the includeSolved flag
-% (no second sequential run was passed)
 if islogical(solStruct_seq_hessApprox2)
     includeSolved = solStruct_seq_hessApprox2;
     solStruct_seq_hessApprox2 = [];
 end
+if islogical(solStruct_pen)
+    includeSolved = solStruct_pen;
+    solStruct_pen = [];
+end
 
-% optional: coordinate descent is not implemented for every benchmark
-% (e.g., CBF-CLF); pass [] as solStruct_cd to skip the CD columns
-hasCD = ~isempty(solStruct_cd);
+hasCD  = ~isempty(solStruct_cd);
+hasPEN = ~isempty(solStruct_pen);
 
-% coordinate descent
+% get data
 if hasCD
     solveTimeCD  = solStruct_cd.stats.totalSolveTime;
     iterationsCD = solStruct_cd.stats.iterations;
     buildTimeCD  = solStruct_cd.stats.totalBuildTime;
     finalCostCD  = solStruct_cd.stats.cost(end);
-    timePerIterCD = solStruct_cd.stats.time_per_iteration;
 end
 
-% sequential
 solveTimeSeq  = solStruct_seq.stats.total_solve_time;
 buildTimeSeq  = solStruct_seq.stats.solver_build_time;
-
 finalCostSeq  = solStruct_seq.stats.single_iterations{end}.cost;
 iterationsSeq = solStruct_seq.stats.iterations;
-timePerIterSeq = solStruct_seq.stats.time_per_iteration;
 
-% size of the underlying SDP matrix A, i.e. number of constraints x number
-% of decision variables (integer type, so that the table shows e.g. 221260
-% instead of the scientific notation 2.2126e+05)
-n_con = int64(solStruct_seq.info.sossol_convex.sdpsol.conic.size_a(1));
-n_dec = int64(solStruct_seq.info.sossol_convex.sdpsol.conic.size_a(2));
-
-% size of the Gram matrix, i.e. one entry per SOS constraint (joined into
-% one string since the number of constraints varies across problems)
-sizeGram = strjoin(string(solStruct_seq.info.sossol_convex.gram.Kc(:)).', ', ');
-
-% append the row for this run (sorted by problem and run order)
-% first column: number of the benchmark (row index of the results table),
-% written as '#<no>'
-probNo = size(tableRows,1) + 1;
-row = {sprintf('#%d',probNo), probStruct.Name, n_con, n_dec, sizeGram};
-if hasCD
-    row = [row, buildTimeCD, buildTimeSeq, solveTimeCD, solveTimeSeq, ...
-        iterationsCD, iterationsSeq, timePerIterCD, timePerIterSeq, finalCostCD, finalCostSeq];
-else
-    row = [row, buildTimeSeq, solveTimeSeq, iterationsSeq, timePerIterSeq, finalCostSeq];
+if hasPEN
+    solveTimePEN  = solStruct_pen.stats.penlab_stats_time_total;
+    iterationsPEN = solStruct_pen.stats.penlab_outer_iterations;
+    buildTimePEN  = solStruct_pen.stats.buildtime;
+    finalCostPEN  = full(solStruct_pen.sol.f);
 end
 
-% solved flag per runner: 1 if the run was successful/feasible, 0 otherwise
+n_con = int64(solStruct_seq.info.sossol_convex.sdpsol.conic.size_a(1));
+n_dec = int64(solStruct_seq.info.sossol_convex.sdpsol.conic.size_a(2));
+sizeGram = strjoin(string(solStruct_seq.info.sossol_convex.gram.Kc(:)).', ', ');
+
+% build main row
+probNo = size(tableRows,1) + 1;
+row = {sprintf('#%d',probNo), probStruct.Name};
+
+if hasCD, row = [row, buildTimeCD]; end
+row = [row, buildTimeSeq];
+if hasPEN, row = [row, buildTimePEN]; else, row = [row, NaN]; end
+if ~isempty(solStruct_seq_hessApprox2), row = [row, solStruct_seq_hessApprox2.stats.solver_build_time]; end
+
+if hasCD, row = [row, solveTimeCD]; end
+row = [row, solveTimeSeq];
+if hasPEN, row = [row, solveTimePEN]; else, row = [row, NaN]; end
+if ~isempty(solStruct_seq_hessApprox2), row = [row, solStruct_seq_hessApprox2.stats.total_solve_time]; end
+
+if hasCD, row = [row, iterationsCD]; end
+row = [row, iterationsSeq];
+if hasPEN, row = [row, iterationsPEN]; else, row = [row, NaN]; end
+if ~isempty(solStruct_seq_hessApprox2), row = [row, solStruct_seq_hessApprox2.stats.iterations]; end
+
+if hasCD, row = [row, finalCostCD]; end
+row = [row, finalCostSeq];
+if hasPEN, row = [row, finalCostPEN]; else, row = [row, NaN]; end
+if ~isempty(solStruct_seq_hessApprox2), row = [row, solStruct_seq_hessApprox2.stats.single_iterations{end}.cost]; end
+
 if includeSolved
     solvedSeq = double(strcmp(solStruct_seq.stats.UNIFIED_RETURN_STATUS, 'SOLVER_RET_SUCCESS'));
     if hasCD
         solvedCD = double(strcmp(solStruct_cd.stats.UNIFIED_RETURN_STATUS,  'SOLVER_RET_SUCCESS'));
-        row = [row, solvedCD, solvedSeq];
-    else
-        row = [row, solvedSeq];
+        row = [row, solvedCD];
     end
-end
-
-% sequential with the second Hessian estimation method (if activated)
-if ~isempty(solStruct_seq_hessApprox2)
-    solveTimeSeq2  = solStruct_seq_hessApprox2.stats.total_solve_time;
-    buildTimeSeq2  = solStruct_seq_hessApprox2.stats.solver_build_time;
-    iterationsSeq2 = solStruct_seq_hessApprox2.stats.iterations;
-    finalCostSeq2  = solStruct_seq_hessApprox2.stats.single_iterations{end}.cost;
-    timePerIterSeq2 = solStruct_seq_hessApprox2.stats.time_per_iteration;
-
-    row = [row, buildTimeSeq2, solveTimeSeq2, iterationsSeq2, timePerIterSeq2, finalCostSeq2];
-
-    if includeSolved
+    row = [row, solvedSeq];
+    if hasPEN
+        solvedPEN = double(strcmp(solStruct_pen.stats.UNIFIED_RETURN_STATUS, 'SOLVER_RET_SUCCESS'));
+        row = [row, solvedPEN];
+    else
+        row = [row, NaN];
+    end
+    if ~isempty(solStruct_seq_hessApprox2)
         solvedSeq2 = double(strcmp(solStruct_seq_hessApprox2.stats.UNIFIED_RETURN_STATUS, 'SOLVER_RET_SUCCESS'));
         row = [row, solvedSeq2];
     end
 end
 
 tableRows(end+1, :) = row;
+
+% build size row
+sizeRow = {sprintf('#%d',probNo), probStruct.Name, sizeGram, n_con, n_dec};
+sizeTableRows(end+1, :) = sizeRow;
 end
