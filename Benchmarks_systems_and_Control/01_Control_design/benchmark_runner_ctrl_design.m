@@ -97,6 +97,7 @@ commonOpts.almost_opt_count = 10;
 commonOpts.solver        = 'mosek';
 commonOpts.miniter       = 5; % minimum iterations before an aborted CD run still counts as successful
 commonOpts.penlab.representation = 'implicit';
+commonOpts.penlab.outlev    = 2; % 2 mean full display output
 
 % Solver settings
 if strcmpi(commonOpts.solver,'mosek')

@@ -36,10 +36,11 @@ l = 1e-6*(x'*x);
 %% setup solver
 
 % options
-opts.sdpsol_options.penlab.max_outer_iter   = commonOpts.maxiter;
+opts.sdpsol_options.penlab.max_outer_iter    = commonOpts.maxiter;
 opts.sdpsol_options.penlab.max_solve_time    = commonOpts.maxSolveTime;
-
-opts.representation = commonOpts.penlab.representation;
+opts.sdpsol_options.error_on_fail            = false; % we want to do our own check
+opts.sdpsol_options.penlab.outlev            = commonOpts.penlab.outlev;
+opts.representation                          = commonOpts.penlab.representation;
 
 % cost: squared distance of V to the safe set (no level-set shift)
 cost = dot(g-V,g-V) ;

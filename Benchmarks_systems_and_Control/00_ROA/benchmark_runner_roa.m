@@ -92,6 +92,8 @@ commonOpts.almost_opt_count = 10;
 commonOpts.solver           = 'mosek'; % 'clarabel', 'scs'
 commonOpts.miniter          = 5; 
 commonOpts.penlab.representation = 'implicit';
+commonOpts.penlab.outlev    = 2; % 2 mean full display output
+
 % SDP solver settings
 if strcmpi(commonOpts.solver,'mosek')
 
