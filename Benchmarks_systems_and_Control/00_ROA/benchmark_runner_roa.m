@@ -89,7 +89,7 @@ commonOpts.eps_cost         = 1e-6;
 commonOpts.small_prog_count = 10;
 commonOpts.maxSolveTime     = 3600;
 commonOpts.almost_opt_count = 10;
-commonOpts.solver           = 'clarabel'; % 'clarabel', 'scs'
+commonOpts.solver           = 'mosek'; % 'clarabel', 'scs'
 commonOpts.miniter          = 5; 
 
 % SDP solver settings
@@ -109,6 +109,14 @@ elseif strcmpi(commonOpts.solver,'scs')
     commonOpts.sdp_solver_opts.verbose             = 0;
 
 end
+
+
+
+commonOpts.grambasis_reduction= 'none';%'newton-polytope';"zero-diagonal";'none'; 
+
+% "none"             - no pruning
+%   "zero-diagonal"    - make use the zero diagonal algorithm for reduction 
+%   "newton-polytope"  - use 
 
 % variable names of the results table (one row per run)
 tableVariableNames = {'Prob. No.','Problem Name','no. con. (SDP)','no. dec. (SDP)','Size Gram matrices', ...

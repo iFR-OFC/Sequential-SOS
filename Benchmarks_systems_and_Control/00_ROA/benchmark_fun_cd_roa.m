@@ -31,7 +31,6 @@ sos1.('g') = [
 % states + constraint are SOS cones
 opts.Kx           = struct('lin', 1);
 opts.Kc           = struct('sos', 2);
-opts.newton_solver = [];
 opts.error_on_fail = 0; % we do our own check in the main loop
 
 if  strcmpi(commonOpts.solver,'mosek')
@@ -48,6 +47,8 @@ elseif strcmpi(commonOpts.solver,'scs')
     opts.sdpsol_options.scs = commonOpts.sdp_solver_opts;
 
 end
+
+opts.grambasis_reduction = commonOpts.grambasis_reduction;
 
 % build first solver
 S1 = casos.sossol('S1',commonOpts.solver,sos1,opts);
@@ -69,7 +70,6 @@ sos2.('g') = [
 opts      = struct;
 opts.Kx   = struct('sos', 0, 'lin', 1);
 opts.Kc   = struct('sos', 2);
-opts.newton_solver = [];
 opts.error_on_fail = 0; % we do our own check in the main loop
 
 if  strcmpi(commonOpts.solver,'mosek')
@@ -86,7 +86,7 @@ elseif strcmpi(commonOpts.solver,'scs')
     opts.sdpsol_options.scs = commonOpts.sdp_solver_opts;
 
 end
-
+opts.grambasis_reduction = commonOpts.grambasis_reduction;
 % build third solver
 S2 = casos.sossol('S',commonOpts.solver,sos2,opts);
 
@@ -244,7 +244,7 @@ for iter = 2:maxIter+1
         opts.Kc = struct('sos', length(sos0.g));
         opts.sossol = commonOpts.solver;
         opts.error_on_fail = 0;
-        opts.sossol_options.newton_solver =[];
+        opts.sossol_options.grambasis_reduction = commonOpts.grambasis_reduction;
 
         % bisection fallback uses mosek: pass its params only if configured
         if  strcmpi(commonOpts.solver,'mosek')

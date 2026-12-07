@@ -13,7 +13,7 @@ function [] = evaluate_benchmark(matFileName)
 
 load(matFileName)
 
-
+enable_plot_convergence = false;
 % sequential runs stored per Hessian estimation method 
 seqMethodStructs = {seqSolverStructs_regularization};
 seqMethodNames   = {hess_est_method_1};
