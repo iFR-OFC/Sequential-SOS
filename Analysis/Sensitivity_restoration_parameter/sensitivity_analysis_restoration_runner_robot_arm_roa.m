@@ -75,6 +75,8 @@ elseif strcmpi(commonOpts.solver,'scs')
     commonOpts.sdp_solver_opts.verbose             = 0;
 end
 
+commonOpts.grambasis_reduction= 'none';%'newton-polytope';"zero-diagonal";'none'; 
+
 % only degree 2 to keep computational effort reasonable for larger number
 % of states
 deg    = 2;

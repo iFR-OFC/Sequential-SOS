@@ -28,7 +28,6 @@ sos1.('g') = [
 % states + constraint are SOS cones
 opts.Kx           = struct('lin', 1);
 opts.Kc           = struct('sos', 2);
-opts.newton_solver = [];
 opts.error_on_fail = 0; % we do our own check in the main loop
 
 if  strcmpi(commonOpts.solver,'mosek')
@@ -45,6 +44,7 @@ elseif strcmpi(commonOpts.solver,'scs')
     opts.sdpsol_options.scs = commonOpts.sdp_solver_opts;
 
 end
+opts.grambasis_reduction = commonOpts.grambasis_reduction;
 
 % build first solver
 S1 = casos.sossol('S1',commonOpts.solver,sos1,opts);
@@ -66,7 +66,6 @@ sos2.('g') = [
 opts      = struct;
 opts.Kx   = struct('sos', 0, 'lin', 1);
 opts.Kc   = struct('sos', 2);
-opts.newton_solver = [];
 opts.error_on_fail = 0; % we do our own check in the main loop
 
 if  strcmpi(commonOpts.solver,'mosek')
@@ -83,6 +82,7 @@ elseif strcmpi(commonOpts.solver,'scs')
     opts.sdpsol_options.scs = commonOpts.sdp_solver_opts;
 
 end
+opts.grambasis_reduction = commonOpts.grambasis_reduction;
 
 % build third solver
 S2 = casos.sossol('S',commonOpts.solver,sos2,opts);

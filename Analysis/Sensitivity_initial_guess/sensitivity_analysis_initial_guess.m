@@ -61,7 +61,7 @@ commonOpts.miniter          = 5; % minimum iterations before an aborted CD run s
 commonOpts.sdp_solver_opts.mosek_param = struct('MSK_IPAR_NUM_THREADS',1);
 commonOpts.sdp_solver_opts.mosek_echo = 0;
 
-
+commonOpts.grambasis_reduction= 'none';%'newton-polytope';"zero-diagonal";'none'; 
 
 % variable names of the results table (one row per run)
 tableVariableNames = {'Prob. No.','Problem Name','no. con. (SDP)','no. dec. (SDP)','Size Gram matrices', ...

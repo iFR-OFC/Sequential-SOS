@@ -42,7 +42,7 @@ elseif strcmpi(commonOpts.solver,'scs')
 end
 
 opts.hessian_approx               = hess_est_method;
-
+opts.sossol_options.grambasis_reduction = commonOpts.grambasis_reduction;
 
 % cost
 cost = dot(g-(B-b),g-(B-b)) ;
@@ -66,7 +66,6 @@ sos.('g') = [
 % states + constraint cones
 opts.Kx                           = struct('lin', length(sos.x));
 opts.Kc                           = struct('sos', length(sos.g));
-opts.sossol_options.newton_solver =[];
 opts.tolerance_opt                = commonOpts.tolerance_opt;
 
 % setup solver

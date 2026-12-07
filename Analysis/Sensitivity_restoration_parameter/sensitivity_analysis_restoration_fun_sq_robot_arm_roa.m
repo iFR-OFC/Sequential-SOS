@@ -58,7 +58,7 @@ elseif strcmpi(commonOpts.solver,'scs')
 end
 
 opts.hessian_approx               = hess_est_method;
-
+opts.sossol_options.grambasis_reduction = commonOpts.grambasis_reduction;
 
 % cost: squared distance of V to the safe set (no level-set shift)
 cost = dot(g-V,g-V) ;
@@ -77,7 +77,6 @@ sos.('g') = [
 % states + constraint cones
 opts.Kx                           = struct('lin', length(sos.x));
 opts.Kc                           = struct('sos', length(sos.g));
-opts.sossol_options.newton_solver =[];
 opts.tolerance_opt                = commonOpts.tolerance_opt;
 
 % setup solver

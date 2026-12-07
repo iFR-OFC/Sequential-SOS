@@ -48,7 +48,6 @@ sos.('g') = [
 % states + constraint cones
 opts.Kx           = struct('lin', length(sos.x));
 opts.Kc           = struct('sos', length(sos.g));
-opts.newton_solver = [];
 opts.error_on_fail = 0; % we do our own check in the main loop
 
 if  strcmpi(commonOpts.solver,'mosek')
@@ -65,6 +64,7 @@ elseif strcmpi(commonOpts.solver,'scs')
     opts.sdpsol_options.scs = commonOpts.sdp_solver_opts;
 
 end
+opts.grambasis_reduction = commonOpts.grambasis_reduction;
 
 % solver for multipliers, gammas and control law
 S1 = casos.sossol('S1',commonOpts.solver,sos,opts);
@@ -91,7 +91,6 @@ sos.('g') = [
 opts      = struct;
 opts.Kx   = struct('lin', length(sos.x));
 opts.Kc   = struct('sos', length(sos.g));
-opts.newton_solver = [];
 opts.error_on_fail = 0; % we do our own check in the main loop
 
 if  strcmpi(commonOpts.solver,'mosek')
@@ -108,6 +107,7 @@ elseif strcmpi(commonOpts.solver,'scs')
     opts.sdpsol_options.scs = commonOpts.sdp_solver_opts;
 
 end
+opts.grambasis_reduction = commonOpts.grambasis_reduction;
 
 % solver for CLF, CBF and level set
 S2 = casos.sossol('S2',commonOpts.solver,sos,opts);

@@ -115,6 +115,8 @@ elseif strcmpi(commonOpts.solver,'scs')
 
 end
 
+commonOpts.grambasis_reduction= 'none';%'newton-polytope';"zero-diagonal";'none'; 
+
 % variable names of the results table (one row per run)
 tableVariableNames = {'Prob. No.','Problem Name','no. con. (SDP)','no. dec. (SDP)','Size Gram matrices', ...
     'Build Time (CD)','Build Time (SQ)','Solve Time (CD)','Solve Time (SQ)', ...
